@@ -13,14 +13,23 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     private TMP_Text distanceText;
     [SerializeField]
+    private TMP_Text lifesText;
+    [SerializeField]
     private InputActionReference jumpAction;
+    [SerializeField]
+    private InputActionReference testLifesAction;
 
     bool jump = false;
     bool canJump = true;
+    bool fall = false;
+
+    [SerializeField]
+    private int lifes = 3;
 
     void Start()
     {
         jumpAction.action.Enable();
+        testLifesAction.action.Enable();
     }
 
     void Update()
@@ -37,6 +46,17 @@ public class PlayerController : MonoBehaviour
         {
             canJump = false;
         }
+
+        if (testLifesAction.action.WasPressedThisFrame())
+        {
+            lifes--;
+            lifesText.text = "Lifes: " + lifes.ToString();
+
+            if (lifes == 0)
+            {
+                fall = true;
+            }
+        }
     }
 
     void FixedUpdate()
@@ -52,6 +72,11 @@ public class PlayerController : MonoBehaviour
             rb.AddForce(Vector2.up * 5f, ForceMode2D.Impulse);
             canJump = false; // Only one jump per try
             jump = false;
+        }
+
+        if (fall)
+        {
+            rb.gravityScale = 2;
         }
     }
 
