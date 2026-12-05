@@ -18,6 +18,8 @@ public class PlayerController : MonoBehaviour
     private InputActionReference jumpAction;
     [SerializeField]
     private InputActionReference testLifesAction;
+    [SerializeField]
+    private SpriteRenderer _renderer;
 
     bool jump = false;
     bool canJump = true;
@@ -57,6 +59,7 @@ public class PlayerController : MonoBehaviour
                 fall = true;
             }
         }
+
     }
 
     void FixedUpdate()
@@ -77,6 +80,12 @@ public class PlayerController : MonoBehaviour
         if (fall)
         {
             rb.gravityScale = 2;
+        }
+
+        RaycastHit2D hit = Physics2D.Raycast(new Vector2(_renderer.bounds.center.x, _renderer.bounds.min.y), -Vector2.up, 0.01f); 
+        if (hit && hit.collider.CompareTag("Floor") && !canJump)
+        {
+            rb.linearDamping = 10;
         }
     }
 
