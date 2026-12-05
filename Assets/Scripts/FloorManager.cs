@@ -15,7 +15,6 @@ public class FloorManager : MonoBehaviour
     [SerializeField]
     private int _spawnAmount;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         Camera mainCamera = _camera.GetComponent<Camera>();
@@ -35,7 +34,6 @@ public class FloorManager : MonoBehaviour
         _initialX = _camera.transform.position.x;
     }
 
-    // Update is called once per frame
     void Update()
     {
         if (_camera.transform.position.x >= _initialX + _floorSizeX)
