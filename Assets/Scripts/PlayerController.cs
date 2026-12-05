@@ -19,11 +19,17 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     private InputActionReference testLifesAction;
     [SerializeField]
+    private InputActionReference boostAction;
+    [SerializeField]
     private SpriteRenderer _renderer;
+    [SerializeField]
+    private Animator _animator;
 
     bool jump = false;
     bool canJump = true;
     bool fall = false;
+
+    bool boost = false;
 
     [SerializeField]
     private int lifes = 3;
@@ -32,6 +38,7 @@ public class PlayerController : MonoBehaviour
     {
         jumpAction.action.Enable();
         testLifesAction.action.Enable();
+        boostAction.action.Enable();
     }
 
     void Update()
@@ -60,13 +67,22 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        if (boostAction.action.WasPressedThisFrame())
+        {
+            boost = true;
+        } 
+        else if (boostAction.action.WasCompletedThisFrame())
+        {
+            boost = false;
+        }
+
     }
 
     void FixedUpdate()
     {
-        if (transform.position.x < startPoint.position.x)
+        if (transform.position.x < startPoint.position.x && boost)
         {
-            rb.linearVelocityX = 10;
+            rb.AddForce(Vector2.right * 1f, ForceMode2D.Impulse);
         }
 
         if (jump && canJump)
@@ -75,6 +91,7 @@ public class PlayerController : MonoBehaviour
             rb.AddForce(Vector2.up * 5f, ForceMode2D.Impulse);
             canJump = false; // Only one jump per try
             jump = false;
+            _animator.SetTrigger("isJumping");
         }
 
         if (fall)
@@ -82,11 +99,22 @@ public class PlayerController : MonoBehaviour
             rb.gravityScale = 2;
         }
 
+        if (!canJump && rb.linearVelocityY < -0.1f)
+        {
+            _animator.SetBool("isFalling", true);
+        }
+        else
+        {
+            _animator.SetBool("isFalling", false);
+        }
+
         RaycastHit2D hit = Physics2D.Raycast(new Vector2(_renderer.bounds.center.x, _renderer.bounds.min.y), -Vector2.up, 0.01f); 
         if (hit && hit.collider.CompareTag("Floor") && !canJump)
         {
             rb.linearDamping = 10;
+            _animator.SetBool("isFalling", false);
         }
+        _animator.SetFloat("Speed", rb.linearVelocityX);
     }
 
     public float GetDistance()
