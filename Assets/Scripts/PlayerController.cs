@@ -24,6 +24,8 @@ public class PlayerController : MonoBehaviour
     private SpriteRenderer _renderer;
     [SerializeField]
     private Animator _animator;
+    [SerializeField] 
+    private float maxFallSpeed = -2f;
 
     bool jump = false;
     bool canJump = true;
@@ -33,6 +35,8 @@ public class PlayerController : MonoBehaviour
 
     [SerializeField]
     private int lifes = 3;
+
+    private float maxSpeed = 50f;
 
     void Start()
     {
@@ -82,13 +86,22 @@ public class PlayerController : MonoBehaviour
     {
         if (transform.position.x < startPoint.position.x && boost)
         {
-            rb.AddForce(Vector2.right * 1f, ForceMode2D.Impulse);
+            if (rb.linearVelocityX < maxSpeed)
+            {
+                rb.AddForce(Vector2.right * 1f, ForceMode2D.Impulse);
+            }
         }
 
         if (jump && canJump)
         {
+            float timeToEdge = Mathf.Abs(startPoint.position.x - transform.position.x) / Mathf.Max(rb.linearVelocityX, 1f);
+            rb.gravityScale = Mathf.Clamp((timeToEdge * 5f) + 0.4f, 0.4f, 3f);
+
             rb.gravityScale = Mathf.Abs(transform.position.x - startPoint.position.x) + 0.2f;
-            rb.AddForce(Vector2.up * 5f, ForceMode2D.Impulse);
+
+            float jumpForce = Mathf.Lerp(12f, 5f, Mathf.Clamp01(timeToEdge * 2f));
+            rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+
             canJump = false; // Only one jump per try
             jump = false;
             _animator.SetTrigger("isJumping");
@@ -96,7 +109,14 @@ public class PlayerController : MonoBehaviour
 
         if (fall)
         {
-            rb.gravityScale = 2;
+            rb.gravityScale = 2f;
+        } 
+        else if (!canJump && rb.linearVelocityY < 0f)
+        {
+            if (rb.linearVelocityY < maxFallSpeed)
+            {
+                rb.linearVelocityY = maxFallSpeed;
+            }
         }
 
         if (!canJump && rb.linearVelocityY < -0.1f)
