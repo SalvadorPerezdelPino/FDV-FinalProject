@@ -141,4 +141,19 @@ public class PlayerController : MonoBehaviour
     {
         return distance;
     }
+
+    public bool IsFalling()
+    {
+        return rb.linearVelocityY < 0f;
+    }
+
+    public float GetCurrentY()
+    {
+        return transform.position.y;
+    }
+
+    public float GetCurrentX()
+    {
+        return transform.position.x;
+    }
 }
