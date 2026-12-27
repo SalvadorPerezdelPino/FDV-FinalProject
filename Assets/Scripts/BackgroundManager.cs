@@ -16,13 +16,15 @@ public class ParallaxLayer
 public class BackgroundManager : MonoBehaviour
 {
 
-    [SerializeField] private Camera _mainCamera;
-    [SerializeField] private List<ParallaxLayer> _layers = new List<ParallaxLayer>();
+    [SerializeField] 
+    private Camera _mainCamera;
+    [SerializeField] 
+    private List<ParallaxLayer> _layers = new List<ParallaxLayer>();
 
     private float _cameraWidth;
     private float _lastCameraX;
 
-    void Start()
+    private void Start()
     {
         if (_mainCamera == null) _mainCamera = Camera.main;
 
@@ -38,7 +40,7 @@ public class BackgroundManager : MonoBehaviour
 
             layer.spawnAmount = Mathf.CeilToInt(_cameraWidth / layer.spriteWidth) + 1;
 
-            float startX = (_mainCamera.transform.position.x - _cameraWidth * 0.5f) - layer.spriteWidth;
+            float startX = _mainCamera.transform.position.x - _cameraWidth * 0.5f - layer.spriteWidth;
 
             for (int i = 0; i < layer.spawnAmount; i++)
             {
@@ -49,7 +51,7 @@ public class BackgroundManager : MonoBehaviour
         }
     }
 
-    void LateUpdate()
+    private void LateUpdate()
     {
         float deltaCameraX = _mainCamera.transform.position.x - _lastCameraX;
         float cameraLeftEdge = _mainCamera.transform.position.x - (_cameraWidth / 2f);

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Events;
 
-enum PlayerState {Running, Jumping, Falling, Landed}
+public enum PlayerState {Running, Jumping, Falling, Landed}
 
 public class PlayerController : MonoBehaviour
 {
@@ -41,7 +41,8 @@ public class PlayerController : MonoBehaviour
 
     [Header("Player State")]
     [SerializeField]
-    private int lives = 3;
+    private int _lives = 3;
+    private int _coins = 0;
 
     [Header("Player events")]
     public UnityEvent OnJump;
@@ -160,6 +161,11 @@ public class PlayerController : MonoBehaviour
             _rb.linearVelocityY = maxFallSpeed;
         }
 
+        if (_isDefeated)
+        {
+            _rb.gravityScale = 3f;
+        }
+
         HandleAirMovement();
         _animator.SetBool("isFalling", _rb.linearVelocityY < -0.1f);
     }
@@ -179,12 +185,12 @@ public class PlayerController : MonoBehaviour
 
     public void LoseLife()
     {
-        if (lives > 0)
+        if (_lives > 0)
         {
-            lives--;
+            _lives--;
             OnLifeLose?.Invoke();
 
-            if (lives == 0)
+            if (_lives == 0)
             {
                 _isDefeated = true;
                 OnAlllivesLose?.Invoke();
@@ -235,6 +241,16 @@ public class PlayerController : MonoBehaviour
 
     public int GetLives()
     {
-        return lives;
+        return _lives;
+    }
+
+    public void AddCoin(int value)
+    {
+        _coins += value;
+    }
+
+    public PlayerState GetCurrentState()
+    {
+        return _state;
     }
 }

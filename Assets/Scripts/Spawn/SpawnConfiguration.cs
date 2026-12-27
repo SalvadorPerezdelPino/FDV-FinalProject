@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum SpawnShape {Single, Line}
+public enum SpawnShape {Single, HorizontalLine, VerticalLine, DiagonalLine, Scattered}
 public enum ObjectName {Coin, Enemy, Spike}
 
 [CreateAssetMenu(fileName = "SpawnConfiguration", menuName = "Scriptable Objects/SpawnConfiguration")]

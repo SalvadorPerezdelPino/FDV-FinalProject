@@ -4,39 +4,32 @@ using UnityEngine.Pool;
 
 public class ObjectSpawner : MonoBehaviour
 {
+    [Header("Player reference")]
     [SerializeField]
     private PlayerController _player;
 
+    [Header("Spawning parameters")]
     [SerializeField]
     private List<SpawnConfiguration> _spawnList;
-
-    [SerializeField]
-    private float minHeight = 20.0f;
-
-    [SerializeField]
-    private float _spawnRangeX = 5.0f;
-
     [SerializeField]
     private float _spawnOffsetBelow = 12.0f;
-
-    [SerializeField]
-    private Transform _cameraTarget;
-
     [SerializeField]
     private float _spawnMarginX = 1.0f;
-
-    private Dictionary<ObjectName, ObjectPool<GameObject>> _pools = new();
-
+    [SerializeField]
+    private LayerMask _floorLayer;
+    [SerializeField]
+    private float minHeight = 20.0f;
     [SerializeField]
     private float _spawnIntervalDistance = 20.0f;
-
-    private bool _wasFalling = false;
-
-    private Camera _mainCamera;
-    private float _lastSpawnCamY;
-
+    
+    [Header("Target to follow")]
     [SerializeField] 
     private CameraTargetFollow _cameraTargetFollow;
+
+    private Dictionary<ObjectName, ObjectPool<GameObject>> _pools = new();
+    private Camera _mainCamera;
+    private float _lastSpawnCameraY;
+    private bool _wasFalling = false;
 
     private void Awake()
     {
@@ -68,52 +61,59 @@ public class ObjectSpawner : MonoBehaviour
 
     private void Update()
     {
-        if (!_player.IsFalling())
-        {
-            _wasFalling = false;
-            return;
-        }
+        if (_player.GetCurrentState() != PlayerState.Falling) return;
+
+        float cameraY = _mainCamera.transform.position.y;
 
         if (!_wasFalling)
         {
             _wasFalling = true;
-            _lastSpawnCamY = _mainCamera.transform.position.y;
+            _lastSpawnCameraY = cameraY;
         }
 
-        if (_lastSpawnCamY - _mainCamera.transform.position.y >= _spawnIntervalDistance)
+        if (_lastSpawnCameraY - cameraY >= _spawnIntervalDistance)
         {
-            _lastSpawnCamY = _mainCamera.transform.position.y;
-            float distZ = Mathf.Abs(_mainCamera.transform.position.z);
-            Vector3 bottomLeft  = _mainCamera.ViewportToWorldPoint(new Vector3(0f, 0f, distZ));
-            Vector3 bottomRight = _mainCamera.ViewportToWorldPoint(new Vector3(1f, 0f, distZ));
+            if (Physics2D.Raycast(_player.transform.position, Vector2.down, minHeight, _floorLayer))
+            {
+                return;
+            }
 
-            float spawnY = bottomLeft.y - _spawnOffsetBelow;
+            _lastSpawnCameraY = cameraY;
+
+            float halfHeight = _mainCamera.orthographicSize;
+            float halfWidth = halfHeight * _mainCamera.aspect;
+            float cameraX = _mainCamera.transform.position.x;
+
+            float spawnY = cameraY - halfHeight - _spawnOffsetBelow;
 
             float fallSpeedY = Mathf.Abs(_player.GetSpeedY()); 
-            float camY = _mainCamera.transform.position.y;
-            float timeToReach = fallSpeedY > 0.1f ? (camY - spawnY) / fallSpeedY : 0f;
+            float timeToReach = fallSpeedY > 0.1f ? (_player.GetCurrentY() - spawnY) / fallSpeedY : 0f;
 
-            float currentCamX = (bottomLeft.x + bottomRight.x) * 0.5f;
-            float futureCenterX = currentCamX + (_cameraTargetFollow.GetFallSpeedX() * timeToReach);
+            float futureCenterX = cameraX + (_cameraTargetFollow.GetFallSpeedX() * timeToReach);
 
-            float halfWidth = (bottomRight.x - bottomLeft.x) * 0.5f;
             float maxOffset = Mathf.Max(0f, halfWidth - _spawnMarginX);
 
             SpawnConfiguration config = RandomConfig();
-            int amount = UnityEngine.Random.Range(config.minSpawnPerWave, config.maxSpawnPerWave + 1);
+            if (config == null) return;
+            int amount = Random.Range(config.minSpawnPerWave, config.maxSpawnPerWave + 1);
 
-            float spawnX;
-            if (config.spawnShape == SpawnShape.Line)
+            bool moves = config.prefab.GetComponent<ScreenMover>() != null;
+            float spawnX = moves ? cameraX : futureCenterX;
+
+            if (config.spawnShape != SpawnShape.Scattered)
             {
-                spawnX = futureCenterX;
-            }
-            else
-            {
-                spawnX = futureCenterX + UnityEngine.Random.Range(-maxOffset, maxOffset);
+                float halfSpan = 0f;
+                if (config.spawnShape == SpawnShape.HorizontalLine || config.spawnShape == SpawnShape.DiagonalLine)
+                {
+                    halfSpan = (amount - 1) * config.spacing * 0.5f;
+                }
+                float room = Mathf.Max(0f, maxOffset - halfSpan);
+
+                spawnX += Random.Range(-room, room);
             }
 
             Vector3 basePos = new Vector3(spawnX, spawnY, 0f);
-            SpawnWave(config, amount, basePos);
+            SpawnWave(config, amount, basePos, maxOffset);
         }
     }
 
@@ -127,7 +127,7 @@ public class ObjectSpawner : MonoBehaviour
             totalWeight += config.spawnProbability;
         }
 
-        float randomValue = UnityEngine.Random.Range(0f, totalWeight);
+        float randomValue = Random.Range(0f, totalWeight);
         float cumulative = 0f;
 
         foreach (SpawnConfiguration config in _spawnList)
@@ -142,27 +142,54 @@ public class ObjectSpawner : MonoBehaviour
         return _spawnList[0];
     }
 
-    private void SpawnWave(SpawnConfiguration config, int amount, Vector3 basePos)
+    private void SpawnWave(SpawnConfiguration config, int amount, Vector3 basePos, float maxOffset)
     {
         ObjectPool<GameObject> pool = _pools[config.objectName];
 
-        switch (config.spawnShape)
+        if (config.spawnShape == SpawnShape.Single)
         {
-            case SpawnShape.Single:
-                GameObject singleObj = pool.Get();
-                singleObj.transform.position = basePos;
-                break;
+            amount = 1;
+        }
 
-            case SpawnShape.Line:
-                float totalWidth = (amount - 1) * config.spacing;
-                float startX = basePos.x - (totalWidth * 0.5f);
+        float startX = basePos.x - (amount - 1) * config.spacing * 0.5f;
+        float direction = Random.value < 0.5f ? -1f : 1f;
 
-                for (int i = 0; i < amount; i++)
-                {
-                    GameObject obj = pool.Get();
-                    obj.transform.position = new Vector3(startX + (i * config.spacing), basePos.y, basePos.z);
-                }
-                break;
+        for (int i = 0; i < amount; i++)
+        {
+            Vector3 position = basePos;
+
+            switch (config.spawnShape)
+            {
+                case SpawnShape.HorizontalLine:
+                    position.x = startX + i * config.spacing;
+                    break;
+
+                case SpawnShape.VerticalLine:
+                    position.y -= i * config.spacing;
+                    break;
+
+                case SpawnShape.Scattered:
+                    position.x += Random.Range(-maxOffset, maxOffset);
+                    position.y -= i * config.spacing;
+                    break;
+
+                case SpawnShape.DiagonalLine:
+                    position.x = basePos.x + direction * (i * config.spacing - (amount - 1) * config.spacing * 0.5f);
+                    position.y -= i * config.spacing;
+                    break;
+            }
+
+            Place(pool.Get(), position);
+        }
+    }
+
+    private void Place(GameObject obj, Vector3 position)
+    {
+        obj.transform.position = position;
+        ScreenMover mover = obj.GetComponent<ScreenMover>();
+        if (mover != null)
+        {
+            mover.Launch(_cameraTargetFollow.GetFallSpeedX());
         }
     }
 }

@@ -292,7 +292,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 15
+  orthographic size: 10
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -613,11 +613,13 @@ MonoBehaviour:
   _player: {fileID: 1451394518}
   _spawnList:
   - {fileID: 11400000, guid: c54ac48124c82044994697bc8cba8906, type: 2}
-  minHeight: 20
-  _spawnRangeX: 20
+  - {fileID: 11400000, guid: 91db8bc3109c9e149a1fa8e89cef765d, type: 2}
   _spawnOffsetBelow: 10
-  _cameraTarget: {fileID: 2037096511}
   _spawnMarginX: 0
+  _floorLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  minHeight: 40
   _spawnIntervalDistance: 20
   _cameraTargetFollow: {fileID: 2037096510}
 --- !u!4 &812789065
@@ -967,7 +969,10 @@ MonoBehaviour:
   _playerPosition: {fileID: 1451394516}
   _distanceText: {fileID: 1826892672}
   _startPoint: {fileID: 889639507}
-  _heartAnimators: []
+  _heartAnimators:
+  - {fileID: 573345015}
+  - {fileID: 997010706}
+  - {fileID: 1858091087}
 --- !u!1 &1037994965
 GameObject:
   m_ObjectHideFlags: 0
@@ -1220,7 +1225,7 @@ MonoBehaviour:
     CustomLookAtTarget: 0
   Lens:
     FieldOfView: 60
-    OrthographicSize: 15
+    OrthographicSize: 10
     NearClipPlane: 0.3
     FarClipPlane: 1000
     Dutch: 0
@@ -1288,7 +1293,7 @@ GameObject:
   - component: {fileID: 1451394521}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1419,7 +1424,7 @@ MonoBehaviour:
   _jumpPoint: {fileID: 889639507}
   maxFallSpeed: -10
   _flyMoveSpeed: 8
-  lives: 3
+  _lives: 3
   OnJump:
     m_PersistentCalls:
       m_Calls: []
@@ -1491,8 +1496,8 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0.45923382, y: 0}
-  m_Size: {x: 1.3760957, y: 2.4375}
+  m_Offset: {x: 0.41795832, y: -0.11498165}
+  m_Size: {x: 1.5647835, y: 2.6674633}
   m_Direction: 0
 --- !u!1 &1742273995
 GameObject:
@@ -1993,7 +1998,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -30, y: 0}
+  m_Offset: {x: 0, y: 12}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -2003,7 +2008,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 50}
+  m_Size: {x: 50, y: 1}
   m_EdgeRadius: 0
 --- !u!50 &1937351202
 Rigidbody2D:
