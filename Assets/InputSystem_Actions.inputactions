@@ -27,13 +27,23 @@
                     "priority": 0
                 },
                 {
-                    "name": "Boost",
-                    "type": "Button",
+                    "name": "Run",
+                    "type": "Value",
                     "id": "74d5404d-1a31-4ad7-8f89-6c477e7547fc",
-                    "expectedControlType": "",
+                    "expectedControlType": "Analog",
                     "processors": "",
                     "interactions": "",
-                    "initialStateCheck": false,
+                    "initialStateCheck": true,
+                    "priority": 0
+                },
+                {
+                    "name": "AirMove",
+                    "type": "Value",
+                    "id": "1115c693-35be-4f6a-9e87-7c059d4688c5",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
                     "priority": 0
                 }
             ],
@@ -67,9 +77,42 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Boost",
+                    "action": "Run",
                     "isComposite": false,
                     "isPartOfComposite": false
+                },
+                {
+                    "name": "1D Axis",
+                    "id": "a58b9558-580d-4332-8eff-2525dbb18ac3",
+                    "path": "1DAxis",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AirMove",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "negative",
+                    "id": "8a56319f-8aeb-42f6-8275-79a774868c25",
+                    "path": "<Keyboard>/a",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AirMove",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "positive",
+                    "id": "b87c8ac4-bf8d-47ee-a348-a8bb473752ba",
+                    "path": "<Keyboard>/d",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AirMove",
+                    "isComposite": false,
+                    "isPartOfComposite": true
                 }
             ]
         }

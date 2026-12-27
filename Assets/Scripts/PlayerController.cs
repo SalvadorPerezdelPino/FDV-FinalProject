@@ -1,150 +1,102 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Events;
+
+enum PlayerState {Running, Jumping, Falling, Landed}
 
 public class PlayerController : MonoBehaviour
 {
+    [Header("Player input actions")]
     [SerializeField]
-    private Transform startPoint;
+    private InputActionReference _jumpAction;
     [SerializeField]
-    private Rigidbody2D rb;
+    private InputActionReference _runAction;
     [SerializeField]
-    private float distance = 0.0f;
+    private InputActionReference _airMoveAction;
+
+    [Header("Physics")]
     [SerializeField]
-    private TMP_Text distanceText;
+    private Rigidbody2D _rb;
     [SerializeField]
-    private TMP_Text lifesText;
-    [SerializeField]
-    private InputActionReference jumpAction;
-    [SerializeField]
-    private InputActionReference testLifesAction;
-    [SerializeField]
-    private InputActionReference boostAction;
+    private LayerMask _floorLayer;
+
+    [Header("Sprite rendering")]
     [SerializeField]
     private SpriteRenderer _renderer;
     [SerializeField]
     private Animator _animator;
+
+    [Header("Jump start point")]
+    [SerializeField]
+    private Transform _jumpPoint;
+    
+    [Header("Air controls")]
     [SerializeField] 
     private float maxFallSpeed = -2f;
 
-    bool jump = false;
-    bool canJump = true;
-    bool fall = false;
-
-    bool boost = false;
-
-    [SerializeField]
-    private int lifes = 3;
-
+    [SerializeField] 
+    private float _flyMoveSpeed = 8f;
+    private float _playerHalfWidth = 0.5f;
     private float maxSpeed = 50f;
 
+    [Header("Player State")]
+    [SerializeField]
+    private int lives = 3;
+
+    [Header("Player events")]
+    public UnityEvent OnJump;
+    public UnityEvent OnFalling;
+    public UnityEvent OnTouchFloor;
+    public UnityEvent OnLifeLose;
+    public UnityEvent OnAlllivesLose;
+
+    private PlayerState _state = PlayerState.Running;
+    private bool _jumpRequested = false;
+    private bool _isDefeated = false;
+    private float _fallVelocityX = 0f;
     void Start()
     {
-        jumpAction.action.Enable();
-        testLifesAction.action.Enable();
-        boostAction.action.Enable();
+        _jumpAction.action.Enable();
+        _runAction.action.Enable();
+        _airMoveAction.action.Enable();
     }
 
     void Update()
     {
-        distance = Vector3.Distance(gameObject.transform.position, startPoint.position);
-        distanceText.text = distance.ToString("F2") + "m";
-
-        if (jumpAction.action.WasPressedThisFrame() && canJump)
+        if (_state == PlayerState.Running && !_jumpRequested && _jumpAction.action.WasPressedThisFrame())
         {
-            jump = true;
+            _jumpRequested = true;
+            OnJump?.Invoke();
         }
-
-        if (transform.position.x > startPoint.position.x)
-        {
-            canJump = false;
-        }
-
-        if (testLifesAction.action.WasPressedThisFrame())
-        {
-            lifes--;
-            lifesText.text = "Lifes: " + lifes.ToString();
-
-            if (lifes == 0)
-            {
-                fall = true;
-            }
-        }
-
-        if (boostAction.action.WasPressedThisFrame())
-        {
-            boost = true;
-        } 
-        else if (boostAction.action.WasCompletedThisFrame())
-        {
-            boost = false;
-        }
-
     }
 
     void FixedUpdate()
     {
-        if (transform.position.x < startPoint.position.x && boost)
+        switch (_state)
         {
-            if (rb.linearVelocityX < maxSpeed)
+            case PlayerState.Running:
             {
-                rb.AddForce(Vector2.right * 1f, ForceMode2D.Impulse);
+                UpdateRunning();
+                break;
+            }
+            case PlayerState.Jumping:
+            {
+                UpdateJumping();
+                break;
+            }
+            case PlayerState.Falling:
+            {
+                UpdateFalling();
+                break;
             }
         }
-
-        if (jump && canJump)
-        {
-            float timeToEdge = Mathf.Abs(startPoint.position.x - transform.position.x) / Mathf.Max(rb.linearVelocityX, 1f);
-            rb.gravityScale = Mathf.Clamp((timeToEdge * 5f) + 0.4f, 0.4f, 3f);
-
-            rb.gravityScale = Mathf.Abs(transform.position.x - startPoint.position.x) + 0.2f;
-
-            float jumpForce = Mathf.Lerp(12f, 5f, Mathf.Clamp01(timeToEdge * 2f));
-            rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
-
-            canJump = false; // Only one jump per try
-            jump = false;
-            _animator.SetTrigger("isJumping");
-        }
-
-        if (fall)
-        {
-            rb.gravityScale = 2f;
-        } 
-        else if (!canJump && rb.linearVelocityY < 0f)
-        {
-            if (rb.linearVelocityY < maxFallSpeed)
-            {
-                rb.linearVelocityY = maxFallSpeed;
-            }
-        }
-
-        if (!canJump && rb.linearVelocityY < -0.1f)
-        {
-            _animator.SetBool("isFalling", true);
-        }
-        else
-        {
-            _animator.SetBool("isFalling", false);
-        }
-
-        RaycastHit2D hit = Physics2D.Raycast(new Vector2(_renderer.bounds.center.x, _renderer.bounds.min.y), -Vector2.up, 0.01f); 
-        if (hit && hit.collider.CompareTag("Floor") && !canJump)
-        {
-            rb.linearDamping = 10;
-            _animator.SetBool("isFalling", false);
-        }
-        _animator.SetFloat("Speed", rb.linearVelocityX);
-    }
-
-    public float GetDistance()
-    {
-        return distance;
+       
+        _animator.SetFloat("Speed", _rb.linearVelocityX);
     }
 
     public bool IsFalling()
     {
-        return rb.linearVelocityY < 0f;
+        return _rb.linearVelocityY < 0f;
     }
 
     public float GetCurrentY()
@@ -155,5 +107,134 @@ public class PlayerController : MonoBehaviour
     public float GetCurrentX()
     {
         return transform.position.x;
+    }
+
+    public float GetSpeedX()
+    {
+        return _rb.linearVelocityX;
+    }
+
+    public float GetSpeedY()
+    {
+        return _rb.linearVelocityY;
+    }
+
+    private void UpdateRunning()
+    {
+        if (_jumpRequested)
+        {
+            Jump();
+            _state = PlayerState.Jumping;
+        }
+        else if (transform.position.x > _jumpPoint.position.x)
+        {
+            _state = PlayerState.Jumping;
+        }
+        else if (_rb.linearVelocityX < maxSpeed)
+        {
+            float run = _runAction.action.ReadValue<float>();
+            _rb.AddForce(Vector2.right * run, ForceMode2D.Impulse);
+        }
+    }
+
+    private void UpdateJumping()
+    {
+        if (_rb.linearVelocityY < -0.1f)
+        {
+            _state = PlayerState.Falling;
+            _fallVelocityX = _rb.linearVelocityX;
+            OnFalling?.Invoke();
+        }
+    }
+
+    private void UpdateFalling()
+    {
+        if (IsTouchingFloor())
+        {
+            Land();
+            return;
+        }
+
+        if (!_isDefeated && _rb.linearVelocityY < maxFallSpeed)
+        {
+            _rb.linearVelocityY = maxFallSpeed;
+        }
+
+        HandleAirMovement();
+        _animator.SetBool("isFalling", _rb.linearVelocityY < -0.1f);
+    }
+
+    private void Jump()
+    {
+        _jumpRequested = false;
+
+        float distance = Mathf.Abs(_jumpPoint.position.x - transform.position.x);
+        float timeToEdge = distance / Mathf.Max(_rb.linearVelocityX, 1f);
+        float jumpForce = Mathf.Lerp(12f, 5f, Mathf.Clamp01(timeToEdge * 2f));
+
+        _rb.gravityScale = distance + 0.2f;
+        _rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+        _animator.SetTrigger("isJumping");
+    }
+
+    public void LoseLife()
+    {
+        if (lives > 0)
+        {
+            lives--;
+            OnLifeLose?.Invoke();
+
+            if (lives == 0)
+            {
+                _isDefeated = true;
+                OnAlllivesLose?.Invoke();
+            }
+        }
+    }
+
+    private void HandleAirMovement()
+    {
+        float input = _airMoveAction.action.ReadValue<float>();
+
+        Camera cam = Camera.main;
+        float halfWidth = cam.orthographicSize * cam.aspect - _playerHalfWidth;
+        float offset = _rb.position.x - cam.transform.position.x;
+
+        if ((offset >= halfWidth && input > 0f) || (offset <= -halfWidth && input < 0f))
+        {
+            input = 0f;
+        }
+
+        _rb.linearVelocityX = _fallVelocityX + input * _flyMoveSpeed;
+    }
+
+    private void Land()
+    {
+        _state = PlayerState.Landed;
+        _rb.linearDamping = 10;
+        _animator.SetBool("isFalling", false);
+        OnTouchFloor?.Invoke();
+    }
+
+    private bool IsTouchingFloor()
+    {
+        if (_rb.linearVelocityY > 0.01f) return false;
+
+        Vector2 origin = new(_renderer.bounds.center.x, _renderer.bounds.min.y);
+        return Physics2D.Raycast(origin, Vector2.down, 0.05f, _floorLayer);
+    }
+    public void Bounce(float bounceForce)
+    {
+        if (_isDefeated || _state != PlayerState.Falling) return;
+
+        _rb.linearVelocity = new Vector2(_rb.linearVelocityX, 0f);
+        _rb.AddForce(Vector2.up * bounceForce, ForceMode2D.Impulse);
+        _animator.SetBool("isFalling", false);
+        _animator.SetTrigger("isJumping");
+    }
+
+    public int GetLives()
+    {
+        return lives;
     }
 }
