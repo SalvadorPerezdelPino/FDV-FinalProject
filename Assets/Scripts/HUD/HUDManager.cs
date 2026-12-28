@@ -9,6 +9,10 @@ public class HUDManager : MonoBehaviour
     [SerializeField]
     private GameObject _rightArrow;
 
+    [Header("Coin count")]
+    [SerializeField]
+    private TMP_Text _coinAmount;
+
     [Header("Player reference")]
     [SerializeField]
     private PlayerController _player;
@@ -37,6 +41,7 @@ public class HUDManager : MonoBehaviour
         HideDistanceText();
         _startX = _startPoint.position.x;
         _player.OnJump.AddListener(ShowDistanceText);
+        //_player.OnBounce.AddListener(HideMovementArrows);
         _player.OnFalling.AddListener(ShowMovementArrows);
         _player.OnTouchFloor.AddListener(HideMovementArrows);
         _player.OnLifeLose.AddListener(UpdateLifeLose);
@@ -48,12 +53,13 @@ public class HUDManager : MonoBehaviour
         {
             _playerX = _playerPosition.position.x;
             _distance = _playerX - _startX;
-            _distanceText.text = _distance.ToString("F2") + "m";
+            _distanceText.text = _distance.ToString("F0") + "m";
         } 
         else
         {
             _distanceText.text = "";
         }
+        _coinAmount.text = _player.GetCoins().ToString();
     }
 
     private void ShowMovementArrows()

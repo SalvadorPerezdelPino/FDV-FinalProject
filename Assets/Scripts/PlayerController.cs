@@ -46,6 +46,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("Player events")]
     public UnityEvent OnJump;
+    public UnityEvent OnBounce;
     public UnityEvent OnFalling;
     public UnityEvent OnTouchFloor;
     public UnityEvent OnLifeLose;
@@ -91,7 +92,7 @@ public class PlayerController : MonoBehaviour
                 break;
             }
         }
-       
+        
         _animator.SetFloat("Speed", _rb.linearVelocityX);
     }
 
@@ -166,7 +167,15 @@ public class PlayerController : MonoBehaviour
             _rb.gravityScale = 3f;
         }
 
-        HandleAirMovement();
+        if (_rb.linearVelocityY < 0f)
+        {
+            HandleAirMovement(); 
+        }
+        else
+        {
+            _rb.linearVelocityX = _fallVelocityX;
+        }
+
         _animator.SetBool("isFalling", _rb.linearVelocityY < -0.1f);
     }
 
@@ -176,7 +185,7 @@ public class PlayerController : MonoBehaviour
 
         float distance = Mathf.Abs(_jumpPoint.position.x - transform.position.x);
         float timeToEdge = distance / Mathf.Max(_rb.linearVelocityX, 1f);
-        float jumpForce = Mathf.Lerp(12f, 5f, Mathf.Clamp01(timeToEdge * 2f));
+        float jumpForce = Mathf.Lerp(50f, 15f, Mathf.Clamp01(timeToEdge * 2f));
 
         _rb.gravityScale = distance + 0.2f;
         _rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
@@ -229,14 +238,16 @@ public class PlayerController : MonoBehaviour
         Vector2 origin = new(_renderer.bounds.center.x, _renderer.bounds.min.y);
         return Physics2D.Raycast(origin, Vector2.down, 0.05f, _floorLayer);
     }
+
     public void Bounce(float bounceForce)
     {
         if (_isDefeated || _state != PlayerState.Falling) return;
 
-        _rb.linearVelocity = new Vector2(_rb.linearVelocityX, 0f);
+        _rb.linearVelocity = new Vector2(_fallVelocityX, 0);
         _rb.AddForce(Vector2.up * bounceForce, ForceMode2D.Impulse);
         _animator.SetBool("isFalling", false);
         _animator.SetTrigger("isJumping");
+        OnBounce?.Invoke();
     }
 
     public int GetLives()
@@ -252,5 +263,10 @@ public class PlayerController : MonoBehaviour
     public PlayerState GetCurrentState()
     {
         return _state;
+    }
+
+    public int GetCoins()
+    {
+        return _coins;
     }
 }

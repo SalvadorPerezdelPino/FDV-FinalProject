@@ -109,11 +109,11 @@ public class ObjectSpawner : MonoBehaviour
                 }
                 float room = Mathf.Max(0f, maxOffset - halfSpan);
 
-                spawnX += Random.Range(-room, room);
+                spawnX += Random.Range(-room, room) * config.horizontalSpread;;
             }
 
             Vector3 basePos = new Vector3(spawnX, spawnY, 0f);
-            SpawnWave(config, amount, basePos, maxOffset);
+            SpawnWave(config, amount, basePos, maxOffset * config.horizontalSpread);
         }
     }
 
