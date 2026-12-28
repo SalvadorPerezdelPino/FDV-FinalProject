@@ -1,13 +1,9 @@
 using UnityEngine;
 
-public class BounceTable : PoolableObject
+public class Enemy : PoolableObject
 {
     [SerializeField]
     private PlayerController _player;
-    [SerializeField]
-    private Rigidbody2D _rb;
-    [SerializeField]
-    private float _bounceForce = 2f;
 
     private void Start()
     {
@@ -18,9 +14,8 @@ public class BounceTable : PoolableObject
     {
         if (collision.CompareTag("Player"))
         {
-            _player.Bounce(_bounceForce);
-            Destroy(gameObject.GetComponent<ScreenMover>());
-            _rb.linearVelocityX = 0;
+            _player.LoseLife();
+            ReturnToPool();
         }
     }
 }

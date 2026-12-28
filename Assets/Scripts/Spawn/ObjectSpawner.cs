@@ -189,6 +189,7 @@ public class ObjectSpawner : MonoBehaviour
         ScreenMover mover = obj.GetComponent<ScreenMover>();
         if (mover != null)
         {
+            mover.enabled = true;
             mover.Launch(_cameraTargetFollow.GetFallSpeedX());
         }
     }
