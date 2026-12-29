@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Events;
 
-public enum PlayerState {Running, Jumping, Falling, Landed}
+public enum PlayerState {Running, Jumping, Falling, Landed, Failed}
 
 public class PlayerController : MonoBehaviour
 {
@@ -26,9 +26,15 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     private Animator _animator;
 
-    [Header("Jump start point")]
+    [Header("Jump related")]
     [SerializeField]
-    private Transform _jumpPoint;
+    private Transform _jumpStartPoint;
+    [SerializeField]
+    private Transform _jumpEndPoint;
+    [SerializeField]
+    private float _maxJumpForce = 30.0f;
+    [SerializeField]
+    private float _minJumpForce = 3.0f;
     
     [Header("Air controls")]
     [SerializeField] 
@@ -46,6 +52,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("Player events")]
     public UnityEvent OnJump;
+    public UnityEvent OnJumpMissed;
     public UnityEvent OnBounce;
     public UnityEvent OnFalling;
     public UnityEvent OnTouchFloor;
@@ -65,7 +72,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (_state == PlayerState.Running && !_jumpRequested && _jumpAction.action.WasPressedThisFrame())
+        if (_state == PlayerState.Running && !_jumpRequested && _jumpAction.action.WasPressedThisFrame() && transform.position.x > _jumpStartPoint.position.x)
         {
             _jumpRequested = true;
             OnJump?.Invoke();
@@ -77,22 +84,22 @@ public class PlayerController : MonoBehaviour
         switch (_state)
         {
             case PlayerState.Running:
-            {
                 UpdateRunning();
                 break;
-            }
+
             case PlayerState.Jumping:
-            {
                 UpdateJumping();
                 break;
-            }
+
             case PlayerState.Falling:
-            {
                 UpdateFalling();
                 break;
-            }
+
+            case PlayerState.Failed:
+                UpdateFailed();
+                break;
         }
-        
+
         _animator.SetFloat("Speed", _rb.linearVelocityX);
     }
 
@@ -128,9 +135,11 @@ public class PlayerController : MonoBehaviour
             Jump();
             _state = PlayerState.Jumping;
         }
-        else if (transform.position.x > _jumpPoint.position.x)
+        else if (transform.position.x > _jumpEndPoint.position.x)
         {
-            _state = PlayerState.Jumping;
+            OnJumpMissed?.Invoke();
+            _animator.SetTrigger("isJumping");
+            _state = PlayerState.Failed;
         }
         else if (_rb.linearVelocityX < maxSpeed)
         {
@@ -179,15 +188,27 @@ public class PlayerController : MonoBehaviour
         _animator.SetBool("isFalling", _rb.linearVelocityY < -0.1f);
     }
 
+    private void UpdateFailed()
+    {
+        if (IsTouchingFloor())
+        {
+            Land();
+            return;
+        }
+
+        _animator.SetBool("isFalling", _rb.linearVelocityY < -0.1f);
+    }
+
     private void Jump()
     {
         _jumpRequested = false;
 
-        float distance = Mathf.Abs(_jumpPoint.position.x - transform.position.x);
-        float timeToEdge = distance / Mathf.Max(_rb.linearVelocityX, 1f);
-        float jumpForce = Mathf.Lerp(50f, 15f, Mathf.Clamp01(timeToEdge * 2f));
+        float playerDistance = Vector2.Distance(_jumpStartPoint.position, transform.position);
+        float totalDistance = Vector2.Distance(_jumpEndPoint.position, _jumpStartPoint.position);
+        float relativeDistance = playerDistance / totalDistance;
+        float jumpForce = Mathf.Lerp(_minJumpForce, _maxJumpForce, Mathf.Clamp01(relativeDistance * relativeDistance));
 
-        _rb.gravityScale = distance + 0.2f;
+        _rb.gravityScale = relativeDistance + 0.2f;
         _rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
         _animator.SetTrigger("isJumping");
     }

@@ -41,6 +41,7 @@ public class HUDManager : MonoBehaviour
         HideDistanceText();
         _startX = _startPoint.position.x;
         _player.OnJump.AddListener(ShowDistanceText);
+        _player.OnJumpMissed.AddListener(ShowDistanceText);
         //_player.OnBounce.AddListener(HideMovementArrows);
         _player.OnFalling.AddListener(ShowMovementArrows);
         _player.OnTouchFloor.AddListener(HideMovementArrows);
