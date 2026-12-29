@@ -12,6 +12,7 @@ public class PoolableObject : MonoBehaviour
 
     public void ReturnToPool()
     {
+        if (!gameObject.activeSelf) return;
         _pool?.Release(gameObject);
     }
 }

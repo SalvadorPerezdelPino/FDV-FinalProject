@@ -27,6 +27,7 @@ public class FloorManager : MonoBehaviour
         for (int i = 0; i < _spawnAmount; i++)
         {
             GameObject floor = Instantiate(_floor);
+            floor.transform.SetParent(gameObject.transform);
             floor.transform.position = new Vector2(startX + (_floorSizeX * i), floor.transform.position.y);
             _floors.Enqueue(floor);
         }

@@ -70,6 +70,11 @@ public class ObjectSpawner : MonoBehaviour
             _wasFalling = true;
             _lastSpawnCameraY = cameraY;
         }
+        
+        if (_wasFalling && _player.GetSpeedY() > 0.1f)
+        {
+            _wasFalling = false;
+        }
 
         if (_lastSpawnCameraY - cameraY >= _spawnIntervalDistance)
         {

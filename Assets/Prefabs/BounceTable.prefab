@@ -212,4 +212,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceTable
   _player: {fileID: 0}
   _rb: {fileID: 9196050361436069162}
-  _bounceForce: 20
+  _bounceForce: 40
