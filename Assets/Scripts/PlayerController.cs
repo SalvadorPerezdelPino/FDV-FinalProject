@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Events;
+using Unity.Cinemachine;
 
 public enum PlayerState {Running, Jumping, Falling, Landed, Failed}
 
@@ -37,6 +38,8 @@ public class PlayerController : MonoBehaviour
     private float _minJumpForce = 3.0f;
     
     [Header("Air controls")]
+    [SerializeField]
+    private CinemachineImpulseSource impulseSource;
     [SerializeField] 
     private float maxFallSpeed = -2f;
 
@@ -217,6 +220,7 @@ public class PlayerController : MonoBehaviour
     {
         if (_lives > 0)
         {
+            impulseSource.GenerateImpulse();
             _lives--;
             OnLifeLose?.Invoke();
 

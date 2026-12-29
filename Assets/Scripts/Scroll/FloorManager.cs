@@ -15,14 +15,16 @@ public class FloorManager : MonoBehaviour
     [SerializeField]
     private int _spawnAmount;
 
+    private float _margin = 3.0f;
+
     void Start()
     {
         Camera mainCamera = _camera.GetComponent<Camera>();
         _cameraWidth = mainCamera.orthographicSize * mainCamera.aspect * 2f;
         _floorSizeX = _floor.GetComponent<BoxCollider2D>().size.x;
 
-        _spawnAmount = Mathf.CeilToInt(_cameraWidth / _floorSizeX) + 2;
-        float startX = -_cameraWidth / 2f;
+        _spawnAmount = Mathf.CeilToInt((_cameraWidth +  2 * _margin) / _floorSizeX) + 2;
+        float startX = -(_cameraWidth / 2f + _margin);
 
         for (int i = 0; i < _spawnAmount; i++)
         {
