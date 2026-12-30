@@ -45,6 +45,8 @@ public class PlayerController : MonoBehaviour
 
     [SerializeField] 
     private float _flyMoveSpeed = 8f;
+    [SerializeField]
+    private float _runAnimationSpeedBase = 8f;
     private float _playerHalfWidth = 0.5f;
     private float maxSpeed = 50f;
 
@@ -61,6 +63,20 @@ public class PlayerController : MonoBehaviour
     public UnityEvent OnTouchFloor;
     public UnityEvent OnLifeLose;
     public UnityEvent OnAlllivesLose;
+
+    [Header("Sound effects")]
+    [SerializeField]
+    private AudioSource _audioSource;
+    [SerializeField]
+    private AudioClip _hitClip;
+    [SerializeField]
+    private AudioClip _coinClip;
+    [SerializeField]
+    private AudioClip _jumpClip;
+    [SerializeField]
+    private AudioClip _landClip;
+    [SerializeField]
+    private AudioClip _bounceClip;
 
     private PlayerState _state = PlayerState.Running;
     private bool _jumpRequested = false;
@@ -103,6 +119,8 @@ public class PlayerController : MonoBehaviour
                 break;
         }
 
+        float multiplier = Mathf.Clamp(_rb.linearVelocityX / _runAnimationSpeedBase, 1f, 5f);
+        _animator.SetFloat("RunMultiplier", multiplier);
         _animator.SetFloat("Speed", _rb.linearVelocityX);
     }
 
@@ -213,6 +231,8 @@ public class PlayerController : MonoBehaviour
 
         _rb.gravityScale = relativeDistance + 0.2f;
         _rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+        _audioSource.clip = _jumpClip;
+        _audioSource.Play();
         _animator.SetTrigger("isJumping");
     }
 
@@ -221,6 +241,8 @@ public class PlayerController : MonoBehaviour
         if (_lives > 0)
         {
             impulseSource.GenerateImpulse();
+            _audioSource.clip = _hitClip;
+            _audioSource.Play();
             _lives--;
             OnLifeLose?.Invoke();
 
@@ -252,6 +274,8 @@ public class PlayerController : MonoBehaviour
     {
         _state = PlayerState.Landed;
         _rb.linearDamping = 10;
+        _audioSource.clip = _landClip;
+        _audioSource.Play();
         _animator.SetBool("isFalling", false);
         OnTouchFloor?.Invoke();
     }
@@ -270,6 +294,8 @@ public class PlayerController : MonoBehaviour
 
         _rb.linearVelocity = new Vector2(_fallVelocityX, 0);
         _rb.AddForce(Vector2.up * bounceForce, ForceMode2D.Impulse);
+        _audioSource.clip = _bounceClip;
+        _audioSource.Play();
         _animator.SetBool("isFalling", false);
         _animator.SetTrigger("isJumping");
         OnBounce?.Invoke();
@@ -283,6 +309,8 @@ public class PlayerController : MonoBehaviour
     public void AddCoin(int value)
     {
         _coins += value;
+        _audioSource.clip = _coinClip;
+        _audioSource.Play();
     }
 
     public PlayerState GetCurrentState()
