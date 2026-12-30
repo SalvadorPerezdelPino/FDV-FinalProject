@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEditor;
+using UnityEngine.SceneManagement;
 
 public class PauseManager : MonoBehaviour
 {
@@ -61,5 +62,10 @@ public class PauseManager : MonoBehaviour
         #else
             Application.Quit();
         #endif
+    }
+
+    public void RestartGame()
+    {
+        SceneManager.LoadScene("InGameScene", LoadSceneMode.Single);
     }
 }

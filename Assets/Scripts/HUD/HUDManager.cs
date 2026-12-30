@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using Unity.VisualScripting;
 
 public class HUDManager : MonoBehaviour
 {
@@ -34,6 +35,14 @@ public class HUDManager : MonoBehaviour
     [SerializeField] 
     private Animator[] _heartAnimators;
 
+    [Header("Landing info UI")]
+    [SerializeField]
+    private GameObject _landInfoHUD;
+    [SerializeField]
+    private TMP_Text _finalDistance;
+    [SerializeField]
+    private TMP_Text _finalCoins;
+
 
     private void Start()
     {
@@ -44,8 +53,9 @@ public class HUDManager : MonoBehaviour
         _player.OnJumpMissed.AddListener(ShowDistanceText);
         //_player.OnBounce.AddListener(HideMovementArrows);
         _player.OnFalling.AddListener(ShowMovementArrows);
-        _player.OnTouchFloor.AddListener(HideMovementArrows);
         _player.OnLifeLose.AddListener(UpdateLifeLose);
+        _player.OnTouchFloor.AddListener(ShowLandInfo);
+        _player.OnTouchFloor.AddListener(HideHUD);
     }
 
     private void Update()
@@ -89,5 +99,17 @@ public class HUDManager : MonoBehaviour
     {
         int heartIndex = _player.GetLives();
         _heartAnimators[heartIndex].SetTrigger("LoseLife");
+    }
+
+    private void ShowLandInfo()
+    {
+        _finalCoins.text = _player.GetCoins().ToString();
+        _finalDistance.text = _distance.ToString("F0") + "m";
+        _landInfoHUD.SetActive(true);
+    }
+
+    private void HideHUD()
+    {
+        gameObject.SetActive(false);
     }
 }
