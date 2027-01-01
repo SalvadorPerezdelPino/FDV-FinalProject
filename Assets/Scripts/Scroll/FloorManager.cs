@@ -10,7 +10,7 @@ public class FloorManager : MonoBehaviour
     private float _initialX;
     private float _floorSizeX;
     private float _cameraWidth;
-    private Queue<GameObject> _floors = new Queue<GameObject>();
+    private List<GameObject> _floors = new List<GameObject>();
     
     [SerializeField]
     private int _spawnAmount;
@@ -24,14 +24,14 @@ public class FloorManager : MonoBehaviour
         _floorSizeX = _floor.GetComponent<BoxCollider2D>().size.x;
 
         _spawnAmount = Mathf.CeilToInt((_cameraWidth +  2 * _margin) / _floorSizeX) + 2;
-        float startX = -(_cameraWidth / 2f + _margin);
+        float startX = _camera.transform.position.x - (_cameraWidth / 2f + _margin);
 
         for (int i = 0; i < _spawnAmount; i++)
         {
             GameObject floor = Instantiate(_floor);
             floor.transform.SetParent(gameObject.transform);
             floor.transform.position = new Vector2(startX + (_floorSizeX * i), floor.transform.position.y);
-            _floors.Enqueue(floor);
+            _floors.Add(floor);
         }
 
         _initialX = _camera.transform.position.x;
@@ -39,12 +39,24 @@ public class FloorManager : MonoBehaviour
 
     void Update()
     {
+        // Scroll to the right
         if (_camera.transform.position.x >= _initialX + _floorSizeX)
         {
-            GameObject floorToMove = _floors.Dequeue();
-            floorToMove.transform.position = new Vector2(floorToMove.transform.position.x + _spawnAmount * _floorSizeX, floorToMove.transform.position.y);
-            _floors.Enqueue(floorToMove);
+            GameObject floorToMove = _floors[0];
+            _floors.RemoveAt(0);
+            floorToMove.transform.position = new Vector2(_floors[_floors.Count - 1].transform.position.x + _floorSizeX, floorToMove.transform.position.y);
+            _floors.Add(floorToMove);
             _initialX += _floorSizeX;
+        }
+
+        // Allow scroll to the left if camera is moved
+        if (_camera.transform.position.x <= _initialX - _floorSizeX)
+        {
+            GameObject floorToMove = _floors[_floors.Count - 1];
+            _floors.RemoveAt(_floors.Count - 1);
+            floorToMove.transform.position = new Vector2(_floors[0].transform.position.x - _floorSizeX, floorToMove.transform.position.y);
+            _floors.Insert(0, floorToMove);
+            _initialX -= _floorSizeX;
         }
     }
 }
