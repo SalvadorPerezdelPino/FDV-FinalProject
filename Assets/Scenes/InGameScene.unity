@@ -2453,7 +2453,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 45, y: 1}
+  m_Size: {x: 50, y: 1}
   m_EdgeRadius: 0
 --- !u!50 &716612552
 Rigidbody2D:
@@ -4736,7 +4736,7 @@ MonoBehaviour:
   _minJumpForce: 3
   impulseSource: {fileID: 1451394522}
   maxFallSpeed: -10
-  _flyMoveSpeed: 10
+  _flyMoveSpeed: 12
   _runAnimationSpeedBase: 8
   _lives: 3
   OnJump:
@@ -7061,7 +7061,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 45, y: 1}
+  m_Size: {x: 47, y: 1}
   m_EdgeRadius: 0
 --- !u!50 &1937351202
 Rigidbody2D:

@@ -1,6 +1,5 @@
 using UnityEngine;
 using TMPro;
-using Unity.VisualScripting;
 
 public class HUDManager : MonoBehaviour
 {
@@ -25,7 +24,6 @@ public class HUDManager : MonoBehaviour
     private TMP_Text _distanceText;
     [SerializeField]
     private Transform _startPoint;
-    private float _distance = 0.0f;
     private float _playerX;
     private float _startX;
 
@@ -43,6 +41,10 @@ public class HUDManager : MonoBehaviour
     [SerializeField]
     private TMP_Text _finalCoins;
 
+    int _lastDistance = 0;
+    int _currentDistance = 0;
+    int _lastCoins = 0;
+    int _currentCoins = 0;
 
     private void Start()
     {
@@ -63,14 +65,21 @@ public class HUDManager : MonoBehaviour
         if (_showDistance)
         {
             _playerX = _playerPosition.position.x;
-            _distance = _playerX - _startX;
-            _distanceText.text = _distance.ToString("F0") + "m";
+            _currentDistance = Mathf.FloorToInt(_playerX - _startX);
+
+            if (_currentDistance != _lastDistance)
+            {
+                _lastDistance = _currentDistance;
+                _distanceText.SetText("{0:0}m", _currentDistance);
+            }
         } 
-        else
+
+        _currentCoins = _player.GetCoins();
+        if (_currentCoins != _lastCoins)
         {
-            _distanceText.text = "";
+            _lastCoins = _currentCoins;
+            _coinAmount.SetText("{0}", _currentCoins);
         }
-        _coinAmount.text = _player.GetCoins().ToString();
     }
 
     private void ShowMovementArrows()
@@ -103,8 +112,8 @@ public class HUDManager : MonoBehaviour
 
     private void ShowLandInfo()
     {
-        _finalCoins.text = _player.GetCoins().ToString();
-        _finalDistance.text = _distance.ToString("F0") + "m";
+        _finalCoins.SetText("{0}", _currentCoins);
+        _finalDistance.SetText("{0:0}m", _currentDistance);
         _landInfoHUD.SetActive(true);
     }
 
